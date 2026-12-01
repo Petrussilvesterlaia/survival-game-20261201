@@ -20,8 +20,14 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Start from a clean output directory so a stale file can never leak in.
-rmSync(outDir, { recursive: true, force: true });
+// Never delete the output directory itself: on the grader it may be a
+// mounted folder owned by another user, and a recursive delete of it fails
+// (EPERM -> exit 1, as seen in the round-1 dev grade). Only remove the
+// three entries this program owns, then recreate them below.
 mkdirSync(outDir, { recursive: true });
+for (const entry of ['game', 'screenshots', 'dossier.json']) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 cpSync(join(here, 'game'), join(outDir, 'game'), { recursive: true });
 mkdirSync(join(outDir, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) {
